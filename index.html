@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Custom Pen Studio — by КомовМакс</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #09090b; color: #f8fafc; font-family: system-ui, sans-serif; height: 100vh; overflow: hidden; user-select: none; }
+  .scr { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #1e1b4b, #09090b 75%); padding: 20px; }
+  .scr.hide { display: none; }
+  .title { font-size: 2.5rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; background: linear-gradient(90deg, #38bdf8, #e879f9, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 12px 0 4px; text-align: center; }
+  .author-tag { color: #fbbf24; font-weight: 900; font-size: 0.95rem; letter-spacing: 2px; margin-bottom: 6px; }
+  .sub { color: #94a3b8; font-size: 0.9rem; letter-spacing: 1.5px; margin-bottom: 20px; }
+  .lbar { width: 300px; height: 14px; background: #1e293b; border-radius: 99px; border: 2px solid #334155; overflow: hidden; }
+  .lfill { width: 0%; height: 100%; background: linear-gradient(90deg, #22d3ee, #ec4899); transition: width 0.2s; }
+  .mbox { display: flex; flex-direction: column; gap: 10px; width: 280px; }
+  .mbtn { border: none; padding: 13px; border-radius: 14px; font-size: 1.02rem; font-weight: 800; cursor: pointer; color: #fff; }
+  .mplay { background: #22c55e; color: #052e16; } .mpromo { background: #7c3aed; } .mopt { background: #1e293b; border: 2px solid #475569; }
+</style>
+<style>
+  .bcard { width: 400px; max-width: 95vw; background: #0f172a; border: 2px solid #ec4899; border-radius: 20px; padding: 22px; text-align: center; }
+  .binp { width: 100%; padding: 11px; border-radius: 10px; border: 2px solid #38bdf8; background: #1e293b; color: #fff; font-size: 1rem; font-weight: 700; margin: 12px 0; text-align: center; text-transform: uppercase; }
+  .hud { position: fixed; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; z-index: 30; gap: 8px; flex-wrap: wrap; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .pill { background: #0f172a; border: 2px solid #22c55e; padding: 7px 12px; border-radius: 12px; font-weight: 800; color: #4ade80; font-size: 0.9rem; }
+  .pill.pk { border-color: #ec4899; color: #f472b6; }
+  .btn { border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; cursor: pointer; color: #fff; background: #334155; font-size: 0.85rem; }
+  .b1 { background: #db2777; } .b2 { background: #7c3aed; } .b3 { background: #1d4ed8; } .b4 { background: #d97706; } .b5 { background: #059669; }
+  #cam { position: fixed; inset: -25px; transition: transform 0.08s; }
+  .wall { height: 46%; background: linear-gradient(#334155, #1e293b); border-bottom: 10px solid #0f172a; position: relative; }
+  .win { position: absolute; top: 16%; left: 9%; width: 180px; height: 190px; background: linear-gradient(135deg, #bae6fd, #0284c7); border: 8px solid #e2e8f0; border-radius: 8px; }
+  .shelf { position: absolute; top: 18%; right: 10%; width: 310px; background: rgba(15, 23, 42, 0.85); border: 2px solid #38bdf8; border-radius: 14px; padding: 10px; z-index: 8; }
+  .sh-hdr { font-size: 0.78rem; font-weight: 800; color: #38bdf8; display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .sh-list { display: flex; flex-direction: column; gap: 5px; }
+  .sitem { height: 24px; background: #1e293b; border: 1px dashed #475569; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 0.72rem; color: #94a3b8; }
+  .sitem.on { border: 1px solid #fbbf24; color: #fef08a; background: rgba(251,191,36,0.12); }
+</style>
+<style>
+  @keyframes rgbGlow { 0% { box-shadow: 0 0 18px #f43f5e; border-color: #f43f5e; } 33% { box-shadow: 0 0 18px #22c55e; border-color: #22c55e; } 66% { box-shadow: 0 0 18px #38bdf8; border-color: #38bdf8; } 100% { box-shadow: 0 0 18px #f43f5e; border-color: #f43f5e; } }
+  .desk { height: 54%; background: linear-gradient(#b45309, #78350f); border-top: 10px solid #d97706; display: flex; align-items: center; justify-content: center; position: relative; }
+  body.studio .wall { background: radial-gradient(circle at 50% 20%, #3b0764, #09090b 80%); border-bottom-color: #a855f7; }
+  body.studio .win { background: linear-gradient(180deg, #09090b, #311042 70%, #ec4899); border-color: #38bdf8; }
+  body.studio .desk { background: linear-gradient(#1e293b, #09090b); border-top-color: #22d3ee; }
+  body.studio .mat { background-color: #1e1b4b; border-color: #ec4899; }
+  .phone { position: absolute; left: 7%; top: 26%; width: 72px; height: 124px; background: #09090b; border: 3px solid #ec4899; border-radius: 14px; transform: rotate(-12deg); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 15; }
+  .ring { position: absolute; left: 17%; top: -110px; display: none; flex-direction: column; align-items: center; }
+  .rcir { width: 100px; height: 100px; border-radius: 50%; border: 12px solid #fff; box-shadow: 0 0 30px #fff; }
+  .rst { width: 10px; height: 80px; background: #1e293b; }
+  .gcam { position: absolute; right: 16%; top: -70px; display: none; flex-direction: column; align-items: center; }
+  .cbox { width: 76px; height: 48px; background: #09090b; border: 2px solid #475569; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .clens { width: 30px; height: 30px; border-radius: 50%; background: #38bdf8; border: 4px solid #64748b; }
+  .cst { width: 12px; height: 50px; background: #334155; }
+  .mat { width: 64%; max-width: 740px; height: 74%; background-color: #047857; background-image: linear-gradient(rgba(255,255,255,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.16) 1px, transparent 1px); background-size: 36px 36px; border: 4px solid #34d399; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; transform: perspective(650px) rotateX(14deg); padding: 14px; }
+</style>
+<style>
+  .pvis { display: flex; align-items: center; height: 32px; transition: transform 0.7s; }
+  .pvis.spinning { transform: rotate(720deg) scale(1.12); }
+  .ptip { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 26px solid #cbd5e1; }
+  .pbody { width: 220px; height: 26px; background: #e2e8f0; border-radius: 4px; position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border: 2px solid #94a3b8; }
+  .pbody.clear { background: rgba(255,255,255,0.35); border-color: #bae6fd; }
+  .pbody.ergo { background: #1e293b; border-color: #38bdf8; height: 30px; border-radius: 8px; }
+  .pbody.soft { background: #fef3c7; border-color: #f59e0b; }
+  .pbody.neon { background: #0f172a; border-color: #f43f5e; box-shadow: 0 0 14px #f43f5e; }
+  .pbody.gold { background: linear-gradient(90deg, #fbbf24, #fef08a, #d97706); border-color: #fff; }
+  .pbody.carbon { background: repeating-linear-gradient(45deg, #18181b 0 5px, #27272a 5px 10px); border-color: #a1a1aa; }
+  .pbody.diamond { background: linear-gradient(135deg, #e0f2fe, #38bdf8, #bae6fd); border-color: #fff; box-shadow: 0 0 16px #38bdf8; }
+  .pcap { width: 46px; height: 28px; background: #334155; border-radius: 0 10px 10px 0; }
+  .mart { position: absolute; inset: 2px 22px; background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6); }
+  .mgraf { position: absolute; inset: 3px 28px; background: repeating-linear-gradient(-45deg, #f97316 0 6px, #a855f7 6px 12px); }
+  .mgrip { width: 20px; height: 34px; border-radius: 6px; background: #f43f5e; z-index: 3; border: 1px solid #fff; }
+  .mtape { width: 18px; height: 30px; background: #3b82f6; z-index: 3; }
+  .mled { position: absolute; inset: -3px; border-radius: 6px; box-shadow: 0 0 18px 4px #22d3ee; border: 2px solid #22d3ee; z-index: 4; }
+  .mrgb { position: absolute; inset: -4px; border-radius: 7px; border: 3px solid #f43f5e; animation: rgbGlow 1.5s infinite; z-index: 4; }
+  .mw { width: 14px; height: 24px; background: #94a3b8; border: 1px solid #000; z-index: 4; }
+  .mtitan { width: 16px; height: 26px; background: linear-gradient(#e2e8f0, #38bdf8); border: 1px solid #fff; z-index: 4; }
+  .mring { width: 28px; height: 28px; border-radius: 50%; border: 5px solid #38bdf8; margin-left: -4px; }
+</style>
+<style>
+  .cbtn { border: none; padding: 8px 12px; border-radius: 10px; font-weight: 800; cursor: pointer; background: #22c55e; color: #052e16; font-size: 0.82rem; }
+  .cbtn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+  .bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; background: #0f172a; padding: 8px 12px; border-radius: 14px; border: 1px solid #475569; z-index: 30; max-width: 96vw; overflow-x: auto; }
+  .slot { width: 54px; height: 54px; flex-shrink: 0; background: #1e293b; border: 2px dashed #64748b; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: #94a3b8; position: relative; }
+  .slot.on { border: 2px solid #38bdf8; background: #0f172a; color: #fff; cursor: pointer; }
+  .cnt { position: absolute; bottom: 2px; right: 4px; background: #2563eb; font-size: 0.65rem; padding: 1px 4px; border-radius: 4px; }
+  .ov { position: fixed; inset: 0; background: rgba(2,6,23,0.82); display: none; align-items: center; justify-content: center; z-index: 400; padding: 16px; }
+  .ov.open { display: flex; }
+  .card { width: 840px; max-width: 100%; max-height: 84vh; background: #0f172a; border: 2px solid #334155; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .pcard { width: 420px; max-width: 100%; height: 590px; background: #09090b; border: 4px solid #475569; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; }
+  .mcard { width: 420px; max-width: 100%; background: #0f172a; border: 2px solid #38bdf8; border-radius: 20px; padding: 20px; text-align: center; }
+  .hstage { width: 100%; height: 115px; background: #1e293b; border-radius: 12px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; margin: 12px 0; }
+  .hand { position: absolute; transition: all 0.1s; pointer-events: none; z-index: 5; }
+  .track { width: 220px; height: 16px; background: #0f172a; border-radius: 8px; position: relative; margin: 8px auto; overflow: hidden; }
+  .targ { position: absolute; left: 35%; width: 30%; height: 100%; background: #22c55e; }
+  .cur { position: absolute; top: 0; width: 6px; height: 100%; background: #fbbf24; }
+  .hdr { padding: 14px 18px; background: #1e293b; display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+  .grid { padding: 14px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .icard { background: #1e293b; border: 1px solid #475569; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .icard.done { border-color: #22c55e; background: rgba(34,197,94,0.12); }
+  .icard.rare { border-color: #e879f9; background: rgba(168,85,247,0.12); }
+  .pbody-m { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .ptabs { display: flex; background: #18181b; }
+  .ptab { flex: 1; padding: 10px 4px; border: none; background: transparent; color: #a1a1aa; font-weight: 700; cursor: pointer; font-size: 0.8rem; }
+  .ptab.on { color: #f472b6; background: #27272a; }
+  .pbox { background: #1e293b; border-radius: 12px; padding: 11px; }
+  .cmt { background: #0f172a; border-left: 3px solid #38bdf8; padding: 7px 9px; border-radius: 6px; margin-top: 6px; font-size: 0.78rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #0f172a; border: 2px solid #22c55e; padding: 8px 16px; border-radius: 10px; font-weight: 700; display: none; z-index: 500; }
+  .ach-pop { position: fixed; bottom: 84px; right: 20px; background: #0f172a; border: 2px solid #fbbf24; padding: 12px 16px; border-radius: 14px; z-index: 500; display: none; }
+  .r-wrap { width: 100%; height: 110px; background: #09090b; border: 2px solid #a855f7; border-radius: 14px; position: relative; overflow: hidden; margin: 14px 0; }
+  .r-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; background: #fbbf24; box-shadow: 0 0 12px #fbbf24; z-index: 10; transform: translateX(-50%); }
+  .r-strip { display: flex; gap: 8px; height: 100%; align-items: center; padding: 0 10px; will-change: transform; }
+  .r-cell { width: 92px; height: 86px; flex-shrink: 0; background: #1e293b; border: 2px solid #475569; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 0.68rem; font-weight: 700; text-align: center; padding: 4px; }
+  .r-cell.rare { border-color: #e879f9; background: rgba(168,85,247,0.2); color: #f5d0fe; }
+</style>
+</head>
+<body>
+<div class="scr" id="loadScreen">
+  <svg width="150" height="70" viewBox="0 0 160 70"><polygon points="10,35 36,23 36,47" fill="#cbd5e1"/><rect x="36" y="23" width="90" height="24" rx="4" fill="#38bdf8" stroke="#fff" stroke-width="2"/><rect x="54" y="26" width="54" height="18" fill="#ec4899"/><rect x="126" y="22" width="24" height="26" rx="6" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/></svg>
+  <div class="title">Custom Pen Studio</div>
+  <div class="author-tag">BY КОМОВМАКС</div>
+  <div class="sub" id="loadTxt">ЗАГРУЗКА... 0%</div>
+  <div class="lbar"><div class="lfill" id="loadFill"></div></div>
+</div>
+
+<div class="scr hide" id="menuScreen">
+  <svg width="160" height="74" viewBox="0 0 160 70"><polygon points="10,35 36,23 36,47" fill="#cbd5e1"/><rect x="36" y="23" width="90" height="24" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="2.5"/><rect x="54" y="26" width="54" height="18" fill="#a855f7"/><rect x="126" y="22" width="24" height="26" rx="6" fill="#fbbf24"/></svg>
+  <div class="title">Custom Pen Studio</div>
+  <div class="author-tag">СОЗДАТЕЛЬ: КОМОВМАКС</div>
+  <div class="sub" id="menuBrandLbl">СИМУЛЯТОР КАСТОМНЫХ РУЧЕК</div>
+  <div class="mbox">
+    <button class="mbtn mplay" onclick="onPlayClick()">▶ ИГРАТЬ</button>
+    <button class="mbtn mpromo" onclick="openM('promoOv')">🎁 ПРОМОКОДЫ</button>
+    <button class="mbtn mopt" onclick="openM('optOv')">⚙️ НАСТРОЙКИ</button>
+  </div>
+</div>
+
+<div class="scr hide" id="brandScreen">
+  <div class="bcard">
+    <div style="font-size:1.3rem;font-weight:900;color:#f472b6;">Создай свой бренд и канал</div>
+    <div style="font-size:0.85rem;color:#cbd5e1;margin-top:6px;">Впиши название или выбери случайное!</div>
+    <input type="text" id="brandInput" class="binp" style="text-transform:none;" maxlength="20">
+    <div class="row" style="justify-content:center;gap:10px;">
+      <button class="cbtn" style="background:#8b5cf6;color:#fff;padding:10px 16px;" onclick="randomBrand()">🎲 Рандом</button>
+      <button class="cbtn" style="padding:10px 20px;" onclick="confirmBrand()">🚀 Начать</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="promoOv">
+  <div class="mcard" style="border-color:#a855f7;">
+    <div style="font-size:1.25rem;font-weight:900;color:#e879f9;">🎁 Ввод промокода</div>
+    <div style="font-size:0.82rem;color:#cbd5e1;margin-top:4px;">Введи код от КомовМакс, чтобы забрать бонус!</div>
+    <input type="text" id="promoInp" class="binp" placeholder="Например: START500">
+    <div class="row" style="justify-content:center;gap:10px;">
+      <button class="cbtn" style="padding:10px 18px;" onclick="applyPromo()">Активировать</button>
+      <button class="cbtn" style="background:#334155;color:#fff;padding:10px 16px;" onclick="closeM('promoOv')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="optOv">
+  <div class="mcard" style="border-color:#a855f7;">
+    <div style="font-size:1.2rem;font-weight:800;margin-bottom:4px;">⚙️ Настройки</div>
+    <div style="font-size:0.8rem;color:#fbbf24;margin-bottom:12px;">Автор игры: КомовМакс</div>
+    <div style="text-align:left;margin-bottom:12px;">
+      <div style="font-size:0.85rem;margin-bottom:6px;">Громкость: <b id="volLbl">100%</b></div>
+      <input type="range" id="volRange" min="0" max="100" value="100" style="width:100%;" oninput="setVol(this.value)">
+    </div>
+    <button class="cbtn" style="width:100%;background:#3b82f6;color:#fff;margin-bottom:8px;" onclick="toggleFull()">🖥️ Полный экран</button>
+    <button class="cbtn" style="width:100%;background:#ef4444;color:#fff;margin-bottom:10px;" onclick="localStorage.clear();location.reload()">🗑️ Сбросить прогресс</button>
+    <button class="cbtn" style="width:100%;background:#334155;color:#fff;" onclick="closeM('optOv')">Закрыть</button>
+  </div>
+</div>
+
+<div class="hud">
+  <div class="row">
+    <div class="pill">Баланс: <span id="money">500</span> ₽ (<span id="incSec">+0</span> ₽/с)</div>
+    <div class="pill pk">Сабы: <span id="subs">0</span> (x<span id="mult">1.0</span>)</div>
+  </div>
+  <div class="row">
+    <button class="btn b1" onclick="openM('phoneOv')">Телефон</button>
+    <button class="btn b5" onclick="openM('achOv')">Ачивки (<span id="achCnt">0/9</span>)</button>
+    <button class="btn b2" onclick="openM('promoOv')">Промокод</button>
+    <button class="btn b3" onclick="openM('invOv')">Инвентарь (<span id="invCnt">0</span>)</button>
+    <button class="btn b4" onclick="openM('shopOv')">Магазин</button>
+    <button class="btn" onclick="openM('optOv')">⚙️</button>
+  </div>
+</div>
+<div id="toast"></div>
+<div class="ach-pop" id="achPop"></div>
+<div id="cam">
+  <div class="wall">
+    <div class="win"></div>
+    <div class="shelf">
+      <div class="sh-hdr"><span>🏆 ВИТРИНА КОЛЛЕКЦИИ</span><span id="shelfSum">+0 ₽/сек</span></div>
+      <div class="sh-list" id="shelfSlots"></div>
+    </div>
+  </div>
+  <div class="desk">
+    <div class="ring" id="rRing"><div class="rcir"></div><div class="rst"></div></div>
+    <div class="gcam" id="rCam"><div class="cbox"><div class="clens"></div></div><div class="cst"></div></div>
+    <div class="phone" onclick="openM('phoneOv')"><div style="width:48px;height:86px;background:linear-gradient(#311042,#db2777);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:800;">PenTok</div></div>
+    <div class="mat">
+      <div id="hint" style="font-weight:700;text-align:center;">Купи ручку и детали в магазине, кликай по слотам снизу!</div>
+      <div id="pStage" style="height:52px;display:flex;align-items:center;justify-content:center;"></div>
+      <div class="row" id="cBtns" style="display:none;flex-wrap:wrap;justify-content:center;">
+        <button class="cbtn" style="background:#38bdf8;color:#082f49;display:none;" id="spinBtn" onclick="spinPen()">Покрутить</button>
+        <button class="cbtn" style="background:#ec4899;color:#fff;" id="vidBtn" onclick="postVid()">Выложить видео</button>
+        <button class="cbtn" style="background:#fbbf24;color:#451a03;" id="shelfBtn" onclick="putOnShelf()">На витрину (<span id="shRate">0</span> ₽/с)</button>
+        <button class="cbtn" id="sellBtn" onclick="sellPen()">Продать (<span id="sPrice">0</span> ₽)</button>
+        <button class="cbtn" style="background:#ef4444;color:#fff;" onclick="clrDesk()">Убрать</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="bar" id="qBar"></div>
+<div class="ov" id="shopOv">
+  <div class="card">
+    <div class="hdr">
+      <div class="row"><button class="cbtn" id="shTab1" onclick="setShopTab('items')">🛒 Детали и ручки</button><button class="cbtn" style="background:#a855f7;color:#fff;" id="shTab2" onclick="setShopTab('cases')">📦 Кейсы (Эксклюзив)</button></div>
+      <button class="btn" onclick="closeM('shopOv')">✕</button>
+    </div>
+    <div class="grid" id="sGrid"></div>
+  </div>
+</div>
+<div class="ov" id="invOv"><div class="card"><div class="hdr"><span>Твой инвентарь</span><button class="btn" onclick="closeM('invOv')">✕</button></div><div class="grid" id="iGrid"></div></div></div>
+<div class="ov" id="achOv"><div class="card"><div class="hdr"><span>Достижения студии</span><button class="btn" onclick="closeM('achOv')">✕</button></div><div class="grid" id="aGrid"></div></div></div>
+<div class="ov" id="phoneOv">
+  <div class="pcard">
+    <div class="hdr"><span>Смартфон PenTok</span><button class="btn" onclick="closeM('phoneOv')">✕</button></div>
+    <div class="pbody-m" id="pBody"></div>
+    <div class="ptabs">
+      <button class="ptab on" id="tFeed" onclick="setTab('feed')">Лента</button>
+      <button class="ptab" id="tDaily" onclick="setTab('daily')">Задания</button>
+      <button class="ptab" id="tOrd" onclick="setTab('ord')">VIP-заказ</button>
+      <button class="ptab" id="tStu" onclick="setTab('stu')">Студия</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="caseOv">
+  <div class="mcard" style="border-color:#e879f9;width:480px;">
+    <div id="cTitle" style="font-size:1.25rem;font-weight:900;color:#e879f9;">Открытие кейса...</div>
+    <div class="r-wrap"><div class="r-line"></div><div class="r-strip" id="rStrip"></div></div>
+    <div id="cRes" style="font-size:0.95rem;font-weight:800;color:#4ade80;min-height:24px;margin-bottom:10px;">Крутим барабан...</div>
+    <button class="cbtn" id="cCloseBtn" style="width:100%;display:none;" onclick="closeM('caseOv')">Забрать в инвентарь!</button>
+  </div>
+</div>
+<div class="ov" id="craftOv">
+  <div class="mcard">
+    <div id="mTitle" style="font-size:1.15rem;font-weight:800;color:#38bdf8;">Сборка</div>
+    <div id="mDesc" style="font-size:0.86rem;color:#cbd5e1;margin-top:4px;"></div>
+    <div id="mArea"></div>
+    <button class="cbtn" style="background:#64748b;color:#fff;" onclick="finMod(0,'Сборка пропущена')">Пропустить</button>
+  </div>
+</div>
+<script>
+const KEY = 'pen_komov_v3';
+let money = 500, subs = 0, tab = 'feed', shopTab = 'items', ring = false, proCam = false, studio = false, brand = '', vol = 1;
+let inv = {}, vids = new Array(), shelf = new Array(), stats = { sold: 0, earned: 0, spins: 0, vCount: 0, leds: 0 };
+let unlockedAch = new Array(), dailies = new Array(), usedPromos = new Array();
+let bench = { base: null, mods: new Array(), q: 1, filmed: false };
+let pMod = null, prog = 0, aT = null, aP = 0, aD = 1, isSpinningCase = false;
+let order = { cl: 'Артём_Пенспин', bId: 'pen_clear', mId: 'cool_art', txt: 'Сделай Crystal Clear с красивой картинкой — плачу x2!' };
+function svgIcon(id) {
+  const m = {
+    hair_ties: '<svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="11" fill="none" stroke="#f43f5e" stroke-width="5"/><circle cx="18" cy="18" r="11" fill="none" stroke="#fbbf24" stroke-width="5" stroke-dasharray="14 20"/></svg>',
+    cool_art: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="5" y="7" width="26" height="22" rx="4" fill="#8b5cf6" stroke="#fff" stroke-width="2"/><circle cx="13" cy="15" r="3" fill="#fde047"/><path d="M7 25 L16 18 L23 23 L29 16 L29 27 Z" fill="#ec4899"/></svg>',
+    tape_set: '<svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="12" fill="#3b82f6" stroke="#93c5fd" stroke-width="2"/><circle cx="18" cy="18" r="5" fill="#0f172a"/></svg>',
+    soft_gel: '<svg width="34" height="34" viewBox="0 0 36 36"><path d="M18 5 C25 15 27 20 27 24 A9 9 0 0 1 9 24 C9 20 11 15 18 5 Z" fill="#38bdf8"/></svg>',
+    graffiti_wrap: '<svg width="34" height="34" viewBox="0 0 36 36"><polygon points="18,4 22,13 32,14 24,21 27,31 18,25 9,31 12,21 4,14 14,13" fill="#f97316" stroke="#fef08a" stroke-width="1.5"/></svg>',
+    metal_weights: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="7" y="10" width="22" height="16" rx="3" fill="#94a3b8" stroke="#e2e8f0" stroke-width="2"/></svg>',
+    titan_weights: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="7" y="9" width="22" height="18" rx="4" fill="#38bdf8" stroke="#fff" stroke-width="2"/></svg>',
+    led_strip: '<svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="15" r="8" fill="#22d3ee"/><rect x="14" y="23" width="8" height="6" rx="2" fill="#94a3b8"/></svg>',
+    rgb_strip: '<svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="15" r="9" fill="#ec4899" stroke="#fde047" stroke-width="2"/><rect x="14" y="24" width="8" height="6" rx="2" fill="#38bdf8"/></svg>',
+    spin_ring: '<svg width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="11" fill="none" stroke="#38bdf8" stroke-width="5"/></svg>',
+    pen_clear: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="6" y="14" width="24" height="8" rx="3" fill="rgba(186,230,253,0.4)" stroke="#bae6fd" stroke-width="2"/></svg>',
+    pen_soft: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="6" y="14" width="24" height="8" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/></svg>',
+    pen_ergo: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="5" y="13" width="26" height="10" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/></svg>',
+    pen_neon: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="5" y="13" width="26" height="10" rx="4" fill="#09090b" stroke="#f43f5e" stroke-width="2.5"/></svg>',
+    pen_gold: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="5" y="13" width="26" height="10" rx="4" fill="#fbbf24" stroke="#fffbeb" stroke-width="2"/></svg>',
+    pen_carbon: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="5" y="13" width="26" height="10" rx="4" fill="#27272a" stroke="#a1a1aa" stroke-width="2"/></svg>',
+    pen_diamond: '<svg width="34" height="34" viewBox="0 0 36 36"><rect x="5" y="13" width="26" height="10" rx="4" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/></svg>'
+  };
+  return m[id] || '';
+}
+const ITEMS = new Array(
+  { id: 'hair_ties', t: 'mod', n: 'Резинки для волос', p: 60, b: 95, d: 'Цветные резинки для грипа.' },
+  { id: 'cool_art', t: 'mod', n: 'Красивая картинка', p: 45, b: 80, d: 'Стильный вкладыш внутрь.' },
+  { id: 'tape_set', t: 'mod', n: 'Набор изолент', p: 85, b: 130, d: 'Цветная изолента.' },
+  { id: 'soft_gel', t: 'mod', n: 'Стержень UltraSoft', p: 95, b: 155, d: 'Мягкие гелевые чернила.' },
+  { id: 'graffiti_wrap', t: 'mod', n: 'Граффити-стикеры', p: 110, b: 180, d: 'Уличные наклейки.' },
+  { id: 'metal_weights', t: 'mod', n: 'Утяжелители', p: 160, b: 250, d: 'Стальные кольца.' },
+  { id: 'led_strip', t: 'mod', n: 'LED-подсветка', p: 240, b: 370, d: 'Светодиод с батарейкой!' },
+  { id: 'spin_ring', t: 'mod', n: 'Кольцо для верчения', p: 320, b: 460, d: 'Можно крутить ручку!' },
+  { id: 'titan_weights', t: 'mod', rare: true, n: 'Титановые грузики', p: 0, b: 650, d: 'Эксклюзив из кейса!' },
+  { id: 'rgb_strip', t: 'mod', rare: true, n: 'Радужный RGB-неон', p: 0, b: 950, d: 'Переливается цветами!' },
+  { id: 'pen_clear', t: 'base', st: 'clear', n: 'Crystal Clear', p: 110, s: 130, d: 'Прозрачный корпус.' },
+  { id: 'pen_soft', t: 'base', st: 'soft', n: 'CloudWrite', p: 120, s: 145, d: 'Мягкое перо.' },
+  { id: 'pen_ergo', t: 'base', st: 'ergo', n: 'ErgoGrip Pro', p: 140, s: 165, d: 'Эргономичный корпус.' },
+  { id: 'pen_neon', t: 'base', st: 'neon', n: 'CyberPulse', p: 350, s: 410, d: 'Чёрный с неоном.' },
+  { id: 'pen_gold', t: 'base', st: 'gold', n: 'Gold Edition', p: 750, s: 890, d: 'Золотой корпус.' },
+  { id: 'pen_carbon', t: 'base', st: 'carbon', rare: true, n: 'Carbon Stealth', p: 0, s: 1200, d: 'Эксклюзив из кейса!' },
+  { id: 'pen_diamond', t: 'base', st: 'diamond', rare: true, n: 'Diamond Ice', p: 0, s: 2500, d: 'Легенда из сейфа!' }
+);
+const CASES = new Array(
+  { id: 'c1', n: 'Уличный кейс', p: 600, d: 'Шанс на Титановые грузики и Неон', pool: new Array('graffiti_wrap', 'metal_weights', 'titan_weights', 'pen_neon') },
+  { id: 'c2', n: 'Неон-бокс', p: 3000, d: 'Шанс на Радужный RGB и Карбон', pool: new Array('led_strip', 'titan_weights', 'rgb_strip', 'pen_carbon') },
+  { id: 'c3', n: 'Легендарный сейф', p: 12000, d: 'Только редкие детали и Алмазная ручка!', pool: new Array('titan_weights', 'rgb_strip', 'pen_carbon', 'pen_diamond') }
+);
+const ACHS = new Array(
+  { id: 'a1', n: 'Первый кастом', d: 'Продай первую кастом-ручку', rw: 250, fn: () => stats.sold >= 1 },
+  { id: 'a2', n: 'Мастер сборки', d: 'Продай 15 кастом-ручек', rw: 1200, fn: () => stats.sold >= 15 },
+  { id: 'a3', n: 'Начинающий блогер', d: 'Набери 1 000 сабов', rw: 800, fn: () => subs >= 1000 },
+  { id: 'a4', n: 'Звезда интернета', d: 'Набери 10 000 сабов', rw: 4000, fn: () => subs >= 10000 },
+  { id: 'a5', n: 'Пенспиннер', d: 'Покрути ручку 5 раз', rw: 600, fn: () => stats.spins >= 5 },
+  { id: 'a6', n: 'Неоновый барон', d: 'Установи подсветку 5 раз', rw: 1000, fn: () => stats.leds >= 5 },
+  { id: 'a7', n: 'Владелец студии', d: 'Переедь в Неон-Студию', rw: 5000, fn: () => studio },
+  { id: 'a8', n: 'Магнат ручек', d: 'Заработай всего 100 000 ₽', rw: 10000, fn: () => stats.earned >= 100000 },
+  { id: 'a9', n: 'Коллекционер', d: 'Поставь 3 ручки на витрину', rw: 1500, fn: () => shelf.length >= 3 }
+);
+function makeDailies() { dailies = new Array({ id: 'd1', t: 'Продай 3 кастом-ручки', cur: 0, max: 3, rw: 450, sb: 120, done: false }, { id: 'd2', t: 'Выложи 2 видео в PenTok', cur: 0, max: 2, rw: 500, sb: 200, done: false }, { id: 'd3', t: 'Покрути ручку с кольцом 3 раза', cur: 0, max: 3, rw: 600, sb: 150, done: false }); }
+function addDaily(id, v) { const q = dailies.find(x => x.id === id); if (q && !q.done) q.cur = Math.min(q.max, q.cur + v); }
+function claimDaily(id) { const q = dailies.find(x => x.id === id); if (!q || q.done || q.cur < q.max) return; q.done = true; money += q.rw; subs += q.sb; beep(true); toast('Награда: +' + q.rw + ' ₽ и +' + q.sb + ' сабов!'); checkAchs(); save(); render(); }
+function checkAchs() { ACHS.forEach(a => { if (!unlockedAch.includes(a.id) && a.fn()) { unlockedAch.push(a.id); money += a.rw; const p = document.getElementById('achPop'); p.innerHTML = '<div style="color:#fbbf24;font-weight:900;">🏆 Ачивка открыта!</div><div>' + a.n + ' (+' + a.rw + ' ₽)</div>'; p.style.display = 'block'; clearTimeout(p._t); p._t = setTimeout(() => p.style.display = 'none', 3000); } }); }
+function save() { localStorage.setItem(KEY, JSON.stringify({ money, subs, ring, proCam, studio, brand, inv, vids, shelf, order, stats, unlockedAch, dailies, usedPromos })); }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (!d) { makeDailies(); return; } money = d.money ?? 500; subs = d.subs ?? 0; ring = !!d.ring; proCam = !!d.proCam; studio = !!d.studio; brand = d.brand || ''; inv = d.inv || {}; vids = d.vids || new Array(); shelf = d.shelf || new Array(); if (d.order) order = d.order; if (d.stats) stats = d.stats; if (Array.isArray(d.unlockedAch)) unlockedAch = d.unlockedAch; if (Array.isArray(d.usedPromos)) usedPromos = d.usedPromos; if (Array.isArray(d.dailies) && d.dailies.length) dailies = d.dailies; else makeDailies(); } catch(e) { makeDailies(); } }
+let actx = null, stp = 0;
+function initAu() { if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); const ch = new Array(new Array(261.6,329.6,392), new Array(220,261.6,329.6), new Array(174.6,220,261.6), new Array(196,246.9,293.7)); setInterval(() => { if (!actx || actx.state !== 'running' || vol <= 0) return; const t = actx.currentTime, c = ch[stp++ % 4]; c.forEach(f => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.018 * vol, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0005, t + 2); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 2.1); }); }, 2200); } if (actx.state === 'suspended') actx.resume(); }
+function beep(ok) { initAu(); if (!actx || vol <= 0) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination); o.frequency.setValueAtTime(ok ? 540 : 380, t); o.frequency.exponentialRampToValueAtTime(ok ? 860 : 210, t + 0.1); g.gain.setValueAtTime(0.1 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); o.start(t); o.stop(t + 0.12); }
+function setVol(v) { vol = v / 100; document.getElementById('volLbl').textContent = v + '%'; beep(); }
+function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen().catch(()=>{}); }
+document.addEventListener('mousemove', e => { if (!document.querySelector('.ov.open')) document.getElementById('cam').style.transform = `translate(${(e.clientX/innerWidth-0.5)*-20}px,${(e.clientY/innerHeight-0.5)*-12}px)`; });
+function toast(txt, err) { const el = document.getElementById('toast'); el.textContent = txt; el.style.borderColor = err ? '#ef4444' : '#22c55e'; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 1900); }
+function openM(id) { beep(); render(); document.getElementById(id).classList.add('open'); }
+function closeM(id) { if (id === 'caseOv' && isSpinningCase) return; beep(); clearInterval(aT); document.getElementById(id).classList.remove('open'); }
+function onPlayClick() { initAu(); beep(true); document.getElementById('menuScreen').classList.add('hide'); if (!brand) { randomBrand(); document.getElementById('brandScreen').classList.remove('hide'); } else render(); }
+function randomBrand() { const list = new Array('@NeonSpin_Pro', '@InkBoss_RU', '@CyberPen_King', '@ClickCraft', '@TurboPen_TV', '@PenMaster_X'); document.getElementById('brandInput').value = list[Math.floor(Math.random() * list.length)]; beep(); }
+function confirmBrand() { let v = document.getElementById('brandInput').value.trim(); if (!v) { randomBrand(); v = document.getElementById('brandInput').value; } if (!v.startsWith('@')) v = '@' + v; brand = v; save(); beep(true); document.getElementById('brandScreen').classList.add('hide'); toast('Канал ' + brand + ' создан!'); render(); }
+function applyPromo() {
+  const code = document.getElementById('promoInp').value.trim().toUpperCase(); if (!code) return;
+  if (usedPromos.includes(code)) return toast('Этот промокод уже активирован!', true);
+  if (code === 'START500') { money += 500; usedPromos.push(code); beep(true); toast('Промокод START500: +500 ₽!'); }
+  else if (code === 'TIKTOK') { money += 3000; subs += 250; usedPromos.push(code); beep(true); toast('Промокод TIKTOK: +3 000 ₽ и +250 сабов!'); }
+  else if (code === 'KOMOVMAX') { money += 50000; subs += 5000; usedPromos.push(code); beep(true); toast('Код автора КомовМакс: +50 000 ₽ и +5 000 сабов!'); }
+  else return toast('Неверный промокод!', true);
+  document.getElementById('promoInp').value = ''; closeM('promoOv'); checkAchs(); save(); render();
+}
+function mult() { return +((1 + Math.min(2.5, subs / 12000)) * (studio ? 1.5 : 1)).toFixed(2); }
+function buy(id) { const it = ITEMS.find(x => x.id === id); if (!it || money < it.p) return toast('Не хватает денег!', true); money -= it.p; inv[id] = (inv[id] || 0) + 1; beep(true); toast('Куплено: ' + it.n); save(); render(); }
+function openCase(cid) {
+  if (isSpinningCase) return;
+  const c = CASES.find(x => x.id === cid); if (!c || money < c.p) return toast('Не хватает денег!', true);
+  money -= c.p; save(); render(); isSpinningCase = true;
+  const winId = c.pool[Math.floor(Math.random() * c.pool.length)], winIt = ITEMS.find(x => x.id === winId);
+  const strip = document.getElementById('rStrip'), res = document.getElementById('cRes'), btn = document.getElementById('cCloseBtn');
+  document.getElementById('cTitle').textContent = '📦 ' + c.n; res.textContent = 'Крутим барабан...'; btn.style.display = 'none';
+  strip.style.transition = 'none'; strip.style.transform = 'translateX(0px)';
+  let cells = '';
+  for (let i = 0; i < 36; i++) {
+    const id = (i === 30) ? winId : c.pool[Math.floor(Math.random() * c.pool.length)], it = ITEMS.find(x => x.id === id);
+    cells += `<div class="r-cell ${it.rare ? 'rare' : ''}">${svgIcon(id)}<span>${it.n}</span></div>`;
+  }
+  strip.innerHTML = cells; document.getElementById('caseOv').classList.add('open');
+  let ticks = 0; const tickT = setInterval(() => { ticks++; beep(false); if (ticks >= 18) clearInterval(tickT); }, 160);
+  setTimeout(() => { const shift = 30 * 100 - 185 + (Math.random() * 40 - 20); strip.style.transition = 'transform 3.4s cubic-bezier(0.12, 0.85, 0.22, 1)'; strip.style.transform = `translateX(-${shift}px)`; }, 40);
+  setTimeout(() => { clearInterval(tickT); inv[winId] = (inv[winId] || 0) + 1; beep(true); res.textContent = '🎉 Выпало: ' + winIt.n + '!'; btn.style.display = 'block'; isSpinningCase = false; save(); render(); }, 3550);
+}
+function useItem(id) {
+  const it = ITEMS.find(x => x.id === id); if (!it || !inv[id]) return;
+  if (it.t === 'base') {
+    if (bench.base) return toast('На столе уже есть ручка!', true);
+    bench.base = it; inv[id]--; beep(); save(); render();
+  } else {
+    if (!bench.base) return toast('Сначала положи ручку!', true);
+    if (bench.mods.includes(id)) return toast('Уже установлено!', true);
+    startMini(it);
+  }
+}
+function finMod(bonus, msg) {
+  clearInterval(aT); if (!pMod) return;
+  if (pMod.id === 'led_strip' || pMod.id === 'rgb_strip') stats.leds++;
+  inv[pMod.id]--; bench.mods.push(pMod.id);
+  bench.q = +(bench.q + bonus).toFixed(2);
+  bench.filmed = false; pMod = null; closeM('craftOv');
+  beep(true); toast(msg); checkAchs(); save(); render();
+}
+const HAND_SVG = '<svg width="42" height="42" viewBox="0 0 40 40"><rect x="10" y="14" width="20" height="18" rx="8" fill="#fdba74" stroke="#9a3412" stroke-width="2"/></svg>';
+function rollArt(v) {
+  document.getElementById('rSh').style.height = (66 - v * 0.5) + 'px';
+  document.getElementById('hL').style.left = (30 + v * 0.65) + 'px';
+  document.getElementById('hR').style.right = (30 + v * 0.65) + 'px';
+  if (v >= 100) finMod(0.15, 'Скручено! (+15%)');
+}
+function ledPlus(btn) { beep(); document.getElementById('lL').style.left = '120px'; btn.disabled = true; document.getElementById('mBtn').disabled = false; }
+function ledMinus() { document.getElementById('lR').style.right = '120px'; document.getElementById('lSt').style.boxShadow = 'inset 0 0 30px #22d3ee'; setTimeout(() => finMod(0.22, 'Подсветка горит! (+22%)'), 250); }
+function startMini(it) {
+  pMod = it; prog = 0; clearInterval(aT); document.getElementById('mTitle').textContent = it.n;
+  const area = document.getElementById('mArea'), desc = document.getElementById('mDesc'); document.getElementById('craftOv').classList.add('open');
+  if (it.id === 'cool_art') {
+    desc.textContent = 'Сведи руки ползунком, чтобы скрутить картинку!';
+    area.innerHTML = '<div class="hstage"><div class="hand" id="hL" style="left:30px;">' + HAND_SVG + '</div><div id="rSh" style="width:130px;height:66px;background:linear-gradient(135deg,#ec4899,#3b82f6);border-radius:6px;"></div><div class="hand" id="hR" style="right:30px;">' + HAND_SVG + '</div></div><input type="range" min="0" max="100" value="0" style="width:100%;margin-bottom:10px;" oninput="rollArt(+this.value)">';
+  } else if (it.id === 'led_strip' || it.id === 'rgb_strip') {
+    desc.textContent = 'Подключи контакты батарейки (+ и -)!';
+    area.innerHTML = '<div class="hstage" id="lSt"><div class="hand" id="lL" style="left:40px;">' + HAND_SVG + '</div>' + svgIcon(it.id) + '<div class="hand" id="lR" style="right:40px;">' + HAND_SVG + '</div></div><div style="margin-bottom:10px;"><button class="cbtn" onclick="ledPlus(this)">Контакт (+)</button> <button class="cbtn" style="background:#ec4899;color:#fff;" id="mBtn" disabled onclick="ledMinus()">Контакт (-)</button></div>';
+  } else {
+    desc.textContent = 'Попади в зелёную зону, чтобы закрепить деталь (3 раза)!';
+    area.innerHTML = '<div class="hstage"><div style="width:190px;height:20px;background:#cbd5e1;border-radius:6px;"></div><div class="hand" id="aHand" style="top:12px;left:45%;">' + HAND_SVG + '</div></div><div class="track"><div class="targ"></div><div class="cur" id="aCur"></div></div><button class="cbtn" id="hitB" style="margin:10px 0;" onclick="hitAim()">Закрепить (0/3)</button>';
+    aP = 0; aD = 1;
+    aT = setInterval(() => { aP += aD * 2.5; if (aP >= 96) { aP = 96; aD = -1; } if (aP <= 0) { aP = 0; aD = 1; } document.getElementById('aCur').style.left = aP + '%'; document.getElementById('aHand').style.left = (20 + aP * 0.55) + '%'; }, 20);
+  }
+}
+function hitAim() { const h = document.getElementById('aHand'); h.style.top = '40px'; setTimeout(() => h.style.top = '12px', 140); if (aP >= 33 && aP <= 67) { prog++; beep(true); document.getElementById('hitB').textContent = 'Закрепить (' + prog + '/3)'; if (prog >= 3) finMod(0.16, 'Точно! (+16%)'); } else { beep(); toast('Мимо!', true); } }
+function spinPen() { const el = document.getElementById('penBox'); if (!el) return; beep(true); stats.spins++; addDaily('d3', 1); el.classList.remove('spinning'); void el.offsetWidth; el.classList.add('spinning'); checkAchs(); save(); }
+function sellPrice() { if (!bench.base) return 0; let s = bench.base.s; bench.mods.forEach(id => { const m = ITEMS.find(x => x.id === id); if (m) s += m.b; }); let tot = Math.round(s * mult() * bench.q); if (bench.base.id === order.bId && bench.mods.includes(order.mId)) tot *= 2; return tot; }
+function shelfRate() { return Math.max(2, Math.round(sellPrice() * 0.04)); }
+function putOnShelf() { if (!bench.base || !bench.mods.length) return; if (shelf.length >= 5) return toast('Витрина заполнена!', true); const r = shelfRate(); shelf.push({ n: bench.base.n + ' (' + bench.mods.length + ' дет.)', rate: r }); bench = { base: null, mods: new Array(), q: 1, filmed: false }; beep(true); toast('Ручка на витрине! +' + r + ' ₽/сек'); checkAchs(); save(); render(); }
+function makeComments(mods) {
+  const p = new Array();
+  if (mods.includes('rgb_strip')) p.push({ u: '@RGB_God', t: 'Радужная подсветка из кейса просто имба!!', liked: false });
+  if (mods.includes('led_strip')) p.push({ u: '@NeonFan', t: 'LED-подсветка просто космос!', liked: false });
+  if (mods.includes('spin_ring')) p.push({ u: '@SpinPro', t: 'С кольцом крутится как пушка!', liked: false });
+  if (mods.includes('titan_weights')) p.push({ u: '@ProSpinner', t: 'Ого, титановые грузики! Где выбил?', liked: false });
+  p.push({ u: '@PenCollector', t: 'КомовМакс делает вещи! Топ сборка!', liked: false });
+  return p.slice(0, 3);
+}
+function likeComment(vi, ci) { const v = vids[vi]; if (!v || !v.cmts || !v.cmts[ci] || v.cmts[ci].liked) return; v.cmts[ci].liked = true; subs += 35; beep(true); toast('+35 сабов за ответ!'); save(); render(); }
+function postVid() { if (!bench.base || !bench.mods.length || bench.filmed) return; bench.filmed = true; const vw = Math.round((180 + bench.mods.length * 260 + Math.random() * 250) * (ring ? 1.8 : 1) * (proCam ? 2.2 : 1)); const ns = Math.round(vw * 0.12); subs += ns; stats.vCount++; addDaily('d2', 1); vids.unshift({ t: bench.base.n + ' + ' + bench.mods.length + ' дет.', vw, ns, cmts: makeComments(bench.mods) }); beep(true); toast('+' + vw + ' просм. и +' + ns + ' сабов!'); tab = 'feed'; checkAchs(); openM('phoneOv'); save(); render(); }
+function clrDesk() { if (bench.base) inv[bench.base.id] = (inv[bench.base.id] || 0) + 1; bench.mods.forEach(id => inv[id] = (inv[id] || 0) + 1); bench = { base: null, mods: new Array(), q: 1, filmed: false }; beep(); save(); render(); }
+function sellPen() { if (!bench.base || !bench.mods.length) return; const vip = bench.base.id === order.bId && bench.mods.includes(order.mId), tot = sellPrice(); money += tot; stats.sold++; stats.earned += tot; addDaily('d1', 1); bench = { base: null, mods: new Array(), q: 1, filmed: false }; if (vip) { const bs = ITEMS.filter(x => x.t === 'base' && !x.rare), ms = ITEMS.filter(x => x.t === 'mod' && !x.rare); const b = bs[Math.floor(Math.random()*bs.length)], m = ms[Math.floor(Math.random()*ms.length)]; order = { cl: 'VIP_Клиент', bId: b.id, mId: m.id, txt: 'Сделай «' + b.n + '» + «' + m.n + '» — плачу x2!' }; } beep(true); toast(vip ? 'VIP-заказ! +' + tot + ' ₽' : 'Продано за +' + tot + ' ₽!'); checkAchs(); save(); render(); }
+function setTab(t) { beep(); tab = t; render(); }
+function setShopTab(t) { beep(); shopTab = t; render(); }
+function render() {
+  document.body.classList.toggle('studio', studio);
+  if (brand) document.getElementById('menuBrandLbl').textContent = 'КАНАЛ: ' + brand;
+  const passive = shelf.reduce((a, b) => a + b.rate, 0);
+  document.getElementById('money').textContent = money; document.getElementById('incSec').textContent = '+' + passive;
+  document.getElementById('subs').textContent = subs; document.getElementById('mult').textContent = mult();
+  document.getElementById('achCnt').textContent = unlockedAch.length + '/' + ACHS.length;
+  document.getElementById('shelfSum').textContent = '+' + passive + ' ₽/сек';
+  let sh = '';
+  for (let i = 0; i < 5; i++) {
+    if (shelf[i]) sh += `<div class="sitem on"><span>${shelf[i].n}</span><b>+${shelf[i].rate} ₽/с</b></div>`;
+    else sh += `<div class="sitem">Пустая полка ${i + 1}</div>`;
+  }
+  document.getElementById('shelfSlots').innerHTML = sh;
+  document.getElementById('rRing').style.display = ring ? 'flex' : 'none'; document.getElementById('rCam').style.display = proCam ? 'flex' : 'none';
+  const st = document.getElementById('pStage'), cb = document.getElementById('cBtns'), ht = document.getElementById('hint');
+  if (!bench.base) { st.innerHTML = ''; cb.style.display = 'none'; ht.textContent = 'Купи ручку и детали в магазине, кликай по слотам снизу!'; }
+  else {
+    cb.style.display = 'flex'; const hm = bench.mods.length > 0, m = bench.mods;
+    document.getElementById('spinBtn').style.display = m.includes('spin_ring') ? 'inline-block' : 'none';
+    document.getElementById('sellBtn').disabled = !hm; document.getElementById('shelfBtn').disabled = !hm || shelf.length >= 5;
+    document.getElementById('vidBtn').disabled = !hm || bench.filmed; document.getElementById('vidBtn').textContent = bench.filmed ? 'Снято' : 'Выложить видео';
+    document.getElementById('sPrice').textContent = sellPrice(); document.getElementById('shRate').textContent = shelfRate();
+    ht.textContent = !hm ? 'Ручка на столе! Добавь детали из слотов снизу.' : 'Качество: x' + bench.q + ' • Поставь на витрину или продай!';
+    let pen = '<div class="pvis" id="penBox">';
+    if (m.includes('metal_weights')) pen += '<div class="mw"></div>';
+    if (m.includes('titan_weights')) pen += '<div class="mtitan"></div>';
+    pen += '<div class="ptip"></div><div class="pbody ' + bench.base.st + '">';
+    if (m.includes('cool_art')) pen += '<div class="mart"></div>';
+    if (m.includes('graffiti_wrap')) pen += '<div class="mgraf"></div>';
+    if (m.includes('hair_ties')) pen += '<div class="mgrip"></div>';
+    if (m.includes('tape_set')) pen += '<div class="mtape"></div>';
+    if (m.includes('led_strip')) pen += '<div class="mled"></div>';
+    if (m.includes('rgb_strip')) pen += '<div class="mrgb"></div>';
+    pen += '</div>';
+    if (m.includes('metal_weights')) pen += '<div class="mw"></div>';
+    if (m.includes('titan_weights')) pen += '<div class="mtitan"></div>';
+    pen += '<div class="pcap"></div>';
+    if (m.includes('spin_ring')) pen += '<div class="mring"></div>';
+    pen += '</div>';
+    st.innerHTML = pen;
+  }
+  const sg = document.getElementById('sGrid');
+  if (shopTab === 'items') {
+    sg.innerHTML = ITEMS.filter(x => !x.rare).map(x => `<div class="icard"><div class="row">${svgIcon(x.id)}<div><b>${x.n}</b><div style="font-size:0.78rem;color:#cbd5e1;">${x.d}</div></div></div><div class="row" style="justify-content:space-between;"><span style="color:#4ade80;font-weight:800;">${x.p} ₽</span><button class="cbtn" ${money<x.p?'disabled':''} onclick="buy('${x.id}')">Купить</button></div></div>`).join('');
+  } else {
+    sg.innerHTML = CASES.map(c => `<div class="icard rare"><div><b style="color:#e879f9;">📦 ${c.n}</b><div style="font-size:0.78rem;color:#cbd5e1;margin-top:4px;">${c.d}</div></div><div class="row" style="justify-content:space-between;"><span style="color:#fbbf24;font-weight:800;">${c.p} ₽</span><button class="cbtn" style="background:#a855f7;color:#fff;" ${money<c.p?'disabled':''} onclick="openCase('${c.id}')">Открыть</button></div></div>`).join('');
+  }
+  document.getElementById('aGrid').innerHTML = ACHS.map(a => { const ok = unlockedAch.includes(a.id); return `<div class="icard ${ok?'done':''}"><div><b>${ok?'🏆':'🔒'} ${a.n}</b><div style="font-size:0.8rem;color:#cbd5e1;margin-top:4px;">${a.d}</div></div><div style="color:#fbbf24;font-weight:800;font-size:0.85rem;">Награда: +${a.rw} ₽ ${ok?'(Получено)':''}</div></div>`; }).join('');
+  const ids = Object.keys(inv).filter(k => inv[k] > 0); document.getElementById('invCnt').textContent = ids.reduce((a, b) => a + inv[b], 0);
+  document.getElementById('iGrid').innerHTML = ids.length ? ids.map(id => { const x = ITEMS.find(i => i.id === id); return `<div class="icard ${x.rare?'rare':''}"><div class="row">${svgIcon(id)}<div><b>${x.n} (x${inv[id]})</b><div style="font-size:0.78rem;color:#cbd5e1;">${x.d}</div></div></div></div>`; }).join('') : 'Пусто. Загляни в магазин!';
+  let bar = ''; for (let i = 0; i < 16; i++) { if (ids[i]) { const x = ITEMS.find(it => it.id === ids[i]); bar += `<div class="slot on" onclick="useItem('${x.id}')">${svgIcon(x.id)}<span class="cnt">x${inv[x.id]}</span></div>`; } else bar += '<div class="slot">Пусто</div>'; } document.getElementById('qBar').innerHTML = bar;
+  ['tFeed','tDaily','tOrd','tStu'].forEach(id => document.getElementById(id).classList.remove('on')); const pb = document.getElementById('pBody');
+  if (tab === 'feed') {
+    document.getElementById('tFeed').classList.add('on');
+    let fHtml = `<div class="pbox"><b style="color:#f472b6;">${brand || '@CustomPenKing'}</b><div style="font-size:0.85rem;margin:4px 0;">Сабы: ${subs} • Множитель цены: x${mult()}</div><button class="cbtn" style="width:100%;background:#ec4899;color:#fff;" ${bench.base&&bench.mods.length&&!bench.filmed?'':'disabled'} onclick="postVid()">${bench.filmed?'Видео уже снято':'Снять видео'}</button></div>`;
+    vids.slice(0, 4).forEach((v, vi) => {
+      let cHtml = '';
+      (v.cmts || new Array()).forEach((c, ci) => { cHtml += `<div class="cmt"><div><b style="color:#38bdf8;">${c.u}:</b> ${c.t}</div><button class="cbtn" style="padding:4px 8px;font-size:0.72rem;" ${c.liked?'disabled':''} onclick="likeComment(${vi},${ci})">${c.liked?'❤️':'❤️ +35'}</button></div>`; });
+      fHtml += `<div class="pbox"><b>${v.t}</b><div style="color:#4ade80;font-size:0.8rem;">Просмотры: ${v.vw} • +${v.ns} сабов</div>${cHtml}</div>`;
+    });
+    pb.innerHTML = fHtml;
+  } else if (tab === 'daily') {
+    document.getElementById('tDaily').classList.add('on'); const allDone = dailies.every(q => q.done);
+    pb.innerHTML = dailies.map(q => `<div class="pbox" style="border:1px solid ${q.done?'#22c55e':'#334155'};"><div style="font-weight:700;font-size:0.88rem;">${q.t} (${q.cur}/${q.max})</div><div style="font-size:0.78rem;color:#fbbf24;margin:4px 0;">Награда: +${q.rw} ₽ и +${q.sb} сабов</div><button class="cbtn" style="width:100%;" ${q.done||q.cur<q.max?'disabled':''} onclick="claimDaily('${q.id}')">${q.done?'Награда получена':(q.cur>=q.max?'Забрать награду!':'В процессе...')}</button></div>`).join('') + (allDone ? '<button class="cbtn" style="width:100%;background:#38bdf8;color:#082f49;" onclick="makeDailies();save();render();">Обновить задания</button>' : '');
+  } else if (tab === 'ord') {
+    document.getElementById('tOrd').classList.add('on'); pb.innerHTML = `<div class="pbox" style="border:1px solid #fbbf24;"><b style="color:#fbbf24;">Заказ от @${order.cl}</b><div style="margin-top:6px;font-size:0.88rem;">${order.txt}</div></div>`;
+  } else {
+    document.getElementById('tStu').classList.add('on'); pb.innerHTML = `<div class="pbox"><b>Кольцевая лампа (x1.8 просм.)</b><br><button class="cbtn" style="margin-top:8px;" ${ring||money<2500?'disabled':''} onclick="money-=2500;ring=true;beep(true);save();render();">${ring?'Установлена':'Купить за 2 500 ₽'}</button></div><div class="pbox"><b>Камера 4K (x2.2 просм.)</b><br><button class="cbtn" style="margin-top:8px;" ${proCam||money<8500?'disabled':''} onclick="money-=8500;proCam=true;beep(true);save();render();">${proCam?'Установлена':'Купить за 8 500 ₽'}</button></div><div class="pbox" style="border:1px solid #a855f7;"><b style="color:#e879f9;">Переезд в Неон-Студию (x1.5 ко всем ценам)</b><div style="font-size:0.78rem;color:#cbd5e1;margin-top:3px;">Новый интерьер, карбоновый стол и ночной город!</div><button class="cbtn" style="margin-top:8px;background:#a855f7;color:#fff;" ${studio||money<50000?'disabled':''} onclick="money-=50000;studio=true;beep(true);toast('Добро пожаловать в Неон-Студию!');checkAchs();save();render();">${studio?'Вы уже в студии!':'Переехать за 50 000 ₽'}</button></div>`;
+  }
+}
+setInterval(() => { const p = shelf.reduce((a, b) => a + b.rate, 0); if (p > 0) { money += p; stats.earned += p; document.getElementById('money').textContent = money; checkAchs(); save(); } }, 1000);
+load(); render();
+let _lp = 0; const _lt = setInterval(() => { _lp += 25; document.getElementById('loadFill').style.width = _lp + '%'; document.getElementById('loadTxt').textContent = 'ЗАГРУЗКА... ' + _lp + '%'; if (_lp >= 100) { clearInterval(_lt); setTimeout(() => { document.getElementById('loadScreen').classList.add('hide'); document.getElementById('menuScreen').classList.remove('hide'); }, 200); } }, 140);
+</script>
+</body>
+</html>
